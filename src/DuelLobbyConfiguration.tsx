@@ -6,6 +6,7 @@ import {adjustQuestionCount,countQuestions,duelCategories,maxDuelQuestions,minDu
 const presets:{label:string;counts:QuestionCounts}[]=[
  {label:'12× Flaggen',counts:{flags:12}},
  {label:'16× Flaggen',counts:{flags:16}},
+ {label:'12× Gebietsflaggen',counts:{territories:12}},
  {label:'8× Flaggen + 8× Karten',counts:{flags:8,maps:8}},
  {label:'12× Deutschland',counts:{germany:12}},
 ];
