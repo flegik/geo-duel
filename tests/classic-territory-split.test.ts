@@ -59,3 +59,25 @@ test('Specialist territory flags are opt-in, and old question IDs remain disable
  assert.equal(new Set(training.questions.map(questionSubject)).size,16);
  assert.equal(randomDuelCategories.map(String).includes('territories'),false);
 });
+
+test('The prepared SQL seed matches every generated extra question and its option images',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {flagImagePath}=await import('../src/territoryFlags');
+ const sql=readFileSync('supabase/migrations/20261128170010_classic_flag_variants.sql','utf8');
+ const payload=JSON.parse(sql.match(/\$classic_flags\$([\s\S]*?)\$classic_flags\$/)![1]);
+ const expected=additionalFlagQuestions.map(q=>({...q,provenance:{...q.provenance,...(q.media?.type==='flag-options'?{optionImages:q.options.map(flagImagePath)}:{})}}));
+ assert.deepEqual(payload,expected);
+});
+
+test('Existing solo questions, records and legacy territory subject history survive the split',async()=>{
+ const {loadState,saveState,answerRound,nextRound,recordRound,soloSummary}=await import('../src/engine');
+ const legacy=retiredTerritoryQuestions.find(q=>q.id.endsWith('-identify'))!;
+ const embedded={...legacy,enabled:true};
+ const record={id:'previous',mode:'training' as const,category:'flags' as const,date:'2026-11-26',points:3,maxPoints:3,correct:1,total:1,categories:{flags:{correct:1,total:1,points:3}}};
+ const original={version:1 as const,round:{id:'legacy-active',mode:'training' as const,category:'flags' as const,questions:[embedded],answers:[],cursor:0,status:'playing' as const,createdAt:'2026-11-26'},records:[record],seen:[legacy.id]};
+ const data=new Map([['geoduel-solo-v1',JSON.stringify(original)]]),storage={getItem:(k:string)=>data.get(k)??null,setItem:(k:string,v:string)=>{data.set(k,v);}};
+ const restored=loadState(storage);assert.deepEqual(restored,original);saveState(restored,storage);assert.deepEqual(loadState(storage),original);
+ const finished=recordRound(restored,nextRound(answerRound(restored.round!,embedded.correct)));
+ assert.equal(finished.records.length,2);assert.deepEqual(finished.records[1],record);assert.equal(soloSummary(finished.records).played,2);assert.equal(seenSubject(legacy.id),questionSubject(territoryFlagQuestions.find(q=>q.id===legacy.id.replace('v1-','v2-'))!));
+ assert.deepEqual(recordRound(finished,finished.round!),finished,'completed old round is counted once');
+});

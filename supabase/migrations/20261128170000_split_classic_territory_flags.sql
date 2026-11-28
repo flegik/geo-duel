@@ -60,16 +60,16 @@ declare def text:=pg_get_functiondef('public.geoduel(text,jsonb)'::regprocedure)
  new_format text:='case payload->>''questionFormat'' when ''5'' then 5';
  before_create text:='if ''germany''=any(cats) and coalesce(payload->>''questionFormat'','''') not in';
  before_join text:='if ''germany''=any(ro.selected_categories) and coalesce(payload->>''questionFormat'','''') not in';
- before_ready text:='if ''germany''=any(ro.selected_categories) and coalesce(payload->>''questionFormat'','''') not in';
  old_config text:='if ''germany''=any(cats) and exists(select 1 from game.participants p where p.room_id=r and p.question_format<3) then';
  old_start text:='if ro.host<>u then raise exception ''Nur der Host kann das Duell starten.'';end if;';
  old_random text:='and (category<>''germany'' or not exists';
+ old_unsupported text:=$legacy$qb.enabled and qb.id ~ '^(flag-image|city-map|landmark-city|world-compare)-v1-'$legacy$;
  old_rematch text:='insert into game.participants(room_id,profile_id) select old_r,profile_id from game.participants where room_id=r;';
 begin
  if strpos(def,list_old)=0 or strpos(def,new_format)=0
   or strpos(def,before_create)=0 or strpos(def,before_join)=0
   or strpos(def,old_config)=0 or strpos(def,old_start)=0
-  or strpos(def,old_random)=0 or strpos(def,old_rematch)=0 then
+  or strpos(def,old_random)=0 or strpos(def,old_rematch)=0 or strpos(def,old_unsupported)=0 then
   raise exception 'Unexpected GeoDuel RPC contract: review current definition before migration';
  end if;
  def:=replace(def,list_old,'''flags'',''territories'',''maps'',''capitals'',''silhouettes'',''borders'',''landmarks'',''world'',''germany''');
@@ -84,6 +84,8 @@ begin
   '   raise exception ''Für Gebietsflaggen benötigen beide die neue GeoDuel-Version.''; end if;'||chr(10)||'  '||old_config);
  def:=replace(def,old_start,
   old_start||chr(10)||'  if ''territories''=any(ro.selected_categories) and exists(select 1 from game.participants p where p.room_id=r and p.question_format<6) then raise exception ''Bitte beide GeoDuel aktualisieren.'';end if;');
+ -- Format 1 never supported image answers; new reverse IDs must not bypass that restriction.
+ def:=replace(def,old_unsupported,$legacy$qb.enabled and (qb.media->>'type'='flag-options' or qb.id ~ '^(flag-image|city-map|landmark-city|world-compare)-v1-')$legacy$);
  def:=replace(def,old_random,'and category<>''territories'' '||old_random);
  def:=replace(def,old_rematch,
   'insert into game.participants(room_id,profile_id,question_format) select old_r,profile_id,question_format from game.participants where room_id=r;');
