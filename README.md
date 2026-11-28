@@ -12,7 +12,7 @@ Geografiequiz im Browser mit Singleplayer und 1v1-Duellen. Kein Pflichtkonto, ke
 
 ## Spielen
 
-Singleplayer bietet 8/12/16 Fragen aus vier zufälligen Kategorien sowie Training aller acht Kategorien. Der lokale Fortschritt, Antworten und Statistiken bleiben beim Neuladen erhalten. Schwierigkeit: 1/2/3 Punkte. Deutschland bietet 356 reguläre Fragen und einen Bundesländerbereich im Weltatlas.
+Singleplayer bietet 8/12/16 Fragen aus vier zufälligen Standardkategorien sowie Training in neun Kategorien. **Flaggen** umfasst die ursprünglichen 195 Staatsflaggen mit mehr optisch passenden Antwortkombinationen; die 41 zusätzlichen Flaggen sind ausschließlich in der bewusst wählbaren Kategorie **Gebietsflaggen** enthalten. Zufällige Solo-Quizze und zufällige Duelle wählen diese Spezialkategorie nicht automatisch. Der lokale Fortschritt, Antworten und Statistiken bleiben beim Neuladen erhalten. Schwierigkeit: 1/2/3 Punkte. Deutschland bietet 356 reguläre Fragen und einen Bundesländerbereich im Weltatlas.
 
 Für Duelle wählen beide einen Gastnamen. Einer erstellt einen Raum, der andere tritt mit dem vierstelligen Code oder Einladungslink bei. Beide werden bereit; der Host startet. Beide beantworten dieselben Fragen im eigenen Tempo. Gegnerpunkte erscheinen erst am Ende. Bilanz und Ergebnisse werden serverseitig gespeichert.
 
