@@ -21,7 +21,7 @@ const groups=Object.groupBy(original,q=>q.provenance.topic!);
 const points=new Map(germanCities.map(c=>[c.ags,c]));
 const stateName=(code:string)=>stateByCode.get(code)!.name;
 test('Alle 970 Deutschlandfragen mit zehn Unterthemen, eindeutigen Lösungen, Quellen und neutralen Medien',()=>{
- assert.equal(Object.keys(categories).length,8);
+ assert.equal(Object.keys(categories).length,9);
  assert.deepEqual(Object.fromEntries(Object.entries(groups).map(([topic,items])=>[topic,items!.length])),{
   'state-map':48,'state-flag':64,capital:64,'city-state':180,'city-map':120,'state-border':80,nature:114,landmark:100,plate:120,statistics:80});
  assert.equal(unique(original.map(q=>q.id)),970);
