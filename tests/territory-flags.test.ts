@@ -29,7 +29,7 @@ test('236 distinguishable flags retain 195 sovereign atlas entries and 41 source
 });
 test('160 new questions have four unique options, verified answers and shared learning subjects',()=>{
  assert.equal(territoryFlagQuestions.length,82);
- assert.equal(questions.filter(q=>q.category==='flags'&&q.enabled).length,862);
+ assert.equal(questions.filter(q=>q.category==='territories'&&q.enabled).length,82);
  assert.equal(new Set(territoryFlagQuestions.map(q=>q.id)).size,82);
  for(const q of territoryFlagQuestions){
   const flag=territoryById.get(q.provenance.territoryId!)!;
@@ -45,14 +45,14 @@ test('160 new questions have four unique options, verified answers and shared le
   assert.equal(answerPreview('flags',flag.name,q.provenance).src,flag.svg);
  }
  for(const code of ['ky','aw','cw','bq-bo','sx','mq','gb-sct','fo','tw','xk']){
-  assert.ok(territoryFlagQuestions.some(q=>q.id===`flag-territory-v1-${code}-reverse`));
+  assert.ok(territoryFlagQuestions.some(q=>q.id===`flag-territory-v2-${code}-reverse`));
  }
 });
 test('territory subjects enter normal solo flag rounds without repeats',()=>{
  const found=new Set<string>();
  let seen:string[]=[];
  for(let i=0;i<25;i++){
-  const round=createRound({...emptyState(),seen},16,'flags');
+  const round=createRound({...emptyState(),seen},16,'territories');
   const subjects=round.questions.map(questionSubject);
   assert.equal(new Set(subjects).size,16);
   assert.ok(subjects.every(subject=>!seen.slice(-16).map(seenSubject).includes(subject)));
@@ -64,8 +64,12 @@ test('territory subjects enter normal solo flag rounds without repeats',()=>{
 
 test('the active flags pool only contains image recognition and four-flag selection',()=>{
  const pool=questions.filter(q=>q.category==='flags'&&q.enabled);
- assert.equal(pool.length,862);
- assert.equal(new Set(pool.map(questionSubject)).size,236);
+ assert.equal(pool.length,1560);
+ assert.equal(new Set(pool.map(questionSubject)).size,195);
+ const special=questions.filter(q=>q.category==='territories'&&q.enabled);
+ assert.equal(special.length,82);
+ assert.equal(new Set(special.map(questionSubject)).size,41);
+ for(const q of special)assert.ok(q.provenance.territoryId);
  for(const q of pool){
   assert.equal(q.options.length,4);
   assert.ok(q.options.every(flagImagePath),q.id);
@@ -78,18 +82,21 @@ test('the active flags pool only contains image recognition and four-flag select
   }
  }
  const round=createRound(emptyState(),12,'flags');
+ assert.equal(round.questions.some(q=>q.provenance.territoryId),false);
  assert.equal(round.questions.length,12);
  assert.equal(new Set(round.questions.map(questionSubject)).size,12);
 });
 
 test('78 region, affiliation and status questions become text-only world questions with new IDs',()=>{
  assert.equal(territoryWorldQuestions.length,78);
- assert.equal(retiredTerritoryQuestions.length,78);
+ assert.equal(retiredTerritoryQuestions.length,160);
+ const retiredKnowledge=retiredTerritoryQuestions.filter(q=>!/-((identify)|(reverse))$/.test(q.id));
+ assert.equal(retiredKnowledge.length,78);
  const expected=new Map([['region',41],['affiliation',32],['feature',5]]);
  for(const q of territoryWorldQuestions){
   const variant=q.provenance.territoryQuestionType!;
   expected.set(variant,expected.get(variant)!-1);
-  const original=retiredTerritoryQuestions.find(old=>old.id===q.id.replace(/^world-/,'flag-'))!;
+  const original=retiredKnowledge.find(old=>old.id===q.id.replace(/^world-/,'flag-'))!;
   const flag=territoryById.get(q.provenance.territoryId!)!;
   assert.equal(q.category,'world');
   assert.equal(q.media,null);
