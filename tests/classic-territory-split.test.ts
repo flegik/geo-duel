@@ -57,5 +57,5 @@ test('Specialist territory flags are opt-in, and old question IDs remain disable
  assert.equal(training.questions.length,16);
  assert.ok(training.questions.every(q=>q.category==='territories'));
  assert.equal(new Set(training.questions.map(questionSubject)).size,16);
- assert.equal(randomDuelCategories.includes('territories'),false);
+ assert.equal(randomDuelCategories.map(String).includes('territories'),false);
 });
