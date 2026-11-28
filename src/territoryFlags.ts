@@ -90,7 +90,7 @@ export const territoryFlagQuestions:Question[]=territoryQuestions.filter(isFlagQ
 export const retiredTerritoryQuestions:Question[]=territoryQuestions
  .map(question=>({...question,enabled:false}));
 
-export const territoryWorldQuestions:Question[]=retiredTerritoryQuestions.map(question=>{
+export const territoryWorldQuestions:Question[]=retiredTerritoryQuestions.filter(question=>!isFlagQuestion(question)).map(question=>{
  const flag=territoryById.get(question.provenance.territoryId!)!;
  const code=flag.id.slice('territory-'.length);
  const variant=question.id.endsWith('-feature')?'feature':question.id.endsWith('-region')?'region':'affiliation';
