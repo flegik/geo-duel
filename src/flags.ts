@@ -47,8 +47,10 @@ function alternativeVariant(flag:FlagEntry,challenge:1|2|3,variant:number):FlagE
  const ranked=flags.filter(f=>flagSimilarity(flag,f)>0)
   .sort((a,b)=>flagSimilarity(flag,b)-flagSimilarity(flag,a)||a.iso.localeCompare(b.iso));
  if(ranked.length<3)throw Error(`Missing alternatives: ${flag.iso}`);
- const cap=Math.min(ranked.length,challenge===3?9:15);
- return shuffled(ranked.slice(0,cap),`classic-extra:${flag.iso}:${challenge}:${variant}`).slice(0,3);
+ // Preserve at least one very close visual match; vary the other two within the strongest families.
+ const cap=Math.min(ranked.length,challenge===3?6:8);
+ const first=ranked[(variant+challenge)%Math.min(3,ranked.length)];
+ return [first,...shuffled(ranked.slice(0,cap).filter(f=>f.iso!==first.iso),`classic-extra:${flag.iso}:${challenge}:${variant}`).slice(0,2)];
 }
 export const additionalFlagQuestions:Question[]=flags.flatMap(flag=>([1,2] as const).flatMap(variant=>{
  const challenge=(variant===1?2:3) as 1|2|3;
