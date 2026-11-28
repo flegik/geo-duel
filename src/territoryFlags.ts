@@ -83,11 +83,14 @@ const territoryQuestions:Question[]=territories.flatMap((flag,index)=>{
 });
 
 const isFlagQuestion=(question:Question)=>/-(identify|reverse)$/.test(question.id);
-export const territoryFlagQuestions=territoryQuestions.filter(isFlagQuestion);
-export const retiredTerritoryQuestions=territoryQuestions.filter(question=>!isFlagQuestion(question))
+// New questions get their own category AND new stable IDs. Preserve original
+// V1 records as disabled aliases for existing match histories and solo saves.
+export const territoryFlagQuestions:Question[]=territoryQuestions.filter(isFlagQuestion)
+ .map(question=>({...question,id:question.id.replace(/^flag-territory-v1-/,'flag-territory-v2-'),category:'territories'}));
+export const retiredTerritoryQuestions:Question[]=territoryQuestions
  .map(question=>({...question,enabled:false}));
 
-export const territoryWorldQuestions:Question[]=retiredTerritoryQuestions.map(question=>{
+export const territoryWorldQuestions:Question[]=retiredTerritoryQuestions.filter(question=>!isFlagQuestion(question)).map(question=>{
  const flag=territoryById.get(question.provenance.territoryId!)!;
  const code=flag.id.slice('territory-'.length);
  const variant=question.id.endsWith('-feature')?'feature':question.id.endsWith('-region')?'region':'affiliation';

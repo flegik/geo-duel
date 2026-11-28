@@ -2,6 +2,8 @@ import {categories,type Category} from './engine';
 import type {Room} from './api';
 
 export const duelCategories=Object.keys(categories) as Category[];
+// Territory flags are optional even when four duel categories are randomized.
+export const randomDuelCategories=duelCategories.filter(category=>category!=='territories');
 export const minDuelQuestions=4;
 export const maxDuelQuestions=24;
 export type QuestionCounts=Partial<Record<Category,number>>;

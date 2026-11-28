@@ -1,7 +1,7 @@
 import {expandedSubjects} from './questionPool';
 import registry from '../data/flags/registry.json';
 import families from '../data/flags/groups.json';
-import {territoryFlagQuestions} from './territoryFlags';
+import {territoryFlagQuestions,retiredTerritoryQuestions} from './territoryFlags';
 import type {Question} from './engine';
 export type FlagEntry=typeof registry[number];
 export const flags=registry;
@@ -37,6 +37,45 @@ export function generateFlagQuestions():Question[]{
  }));
 }
 export const flagQuestions=generateFlagQuestions();
+
+/**
+ * Extra fixed, reproducible distractor combinations for the ORIGINAL 195 flags.
+ * Keep all original IDs and four existing questions per country unchanged.
+ * New IDs are additive so existing results, history and question links survive.
+ */
+function alternativeVariant(flag:FlagEntry,challenge:1|2|3,variant:number):FlagEntry[]{
+ const ranked=flags.filter(f=>flagSimilarity(flag,f)>0)
+  .sort((a,b)=>flagSimilarity(flag,b)-flagSimilarity(flag,a)||a.iso.localeCompare(b.iso));
+ if(ranked.length<3)throw Error(`Missing alternatives: ${flag.iso}`);
+ // Preserve at least one very close visual match; vary the other two within the strongest families.
+ const cap=Math.min(ranked.length,challenge===3?6:8);
+ const first=ranked[(variant+challenge)%Math.min(3,ranked.length)];
+ return [first,...shuffled(ranked.slice(0,cap).filter(f=>f.iso!==first.iso),`classic-extra:${flag.iso}:${challenge}:${variant}`).slice(0,2)];
+}
+export const additionalFlagQuestions:Question[]=flags.flatMap(flag=>([1,2] as const).flatMap(variant=>{
+ const challenge=(variant===1?2:3) as 1|2|3;
+ const others=alternativeVariant(flag,challenge,variant);
+ const options=shuffled([flag,...others],`classic-extra:${flag.iso}:${variant}:forward`).map(f=>f.name);
+ const reverseChallenge=(variant===1?1:3) as 1|2|3;
+ const reverseOthers=alternativeVariant(flag,reverseChallenge,variant+2);
+ const reverseOptions=shuffled([flag,...reverseOthers],`classic-extra:${flag.iso}:${variant}:reverse`).map(f=>f.name);
+ const base={enabled:true,category:'flags' as const};
+ return [
+  {...base,id:`flag-classic-extra-v1-${flag.iso.toLowerCase()}-identify-${variant}`,
+   difficulty:Math.max(flag.familiarity,challenge),prompt:'Zu welchem Land gehört diese Flagge?',
+   options,correct:options.indexOf(flag.name),
+   explanation:`Die Flagge gehört zu ${flag.name}. Achte auf Farben, Symbole und ihre Reihenfolge.`,
+   media:{type:'image',src:flag.svg,alt:'Staatsflagge in Originalproportionen',license:'Public Domain – Flagpedia / Wikimedia Commons'},
+   provenance:{sources:[flag.source,'https://flagpedia.net/download'],subjectKey:`flag:${flag.iso}`,iso:flag.iso,challenge,confusions:others.map(f=>f.iso)}},
+  {...base,id:`flag-classic-extra-v1-${flag.iso.toLowerCase()}-reverse-${variant}`,
+   difficulty:Math.max(flag.familiarity,reverseChallenge),prompt:`Welche dieser vier Flaggen gehört zu ${flag.name}?`,
+   options:reverseOptions,correct:reverseOptions.indexOf(flag.name),
+   explanation:`Die richtige Flagge gehört zu ${flag.name}. Vergleiche sie mit den ähnlichen Alternativen.`,
+   media:{type:'flag-options',src:'choice:flags',alt:'Vier Staatsflaggen zur Auswahl',license:'Public Domain – Flagpedia / Wikimedia Commons'},
+   provenance:{sources:[flag.source,'https://flagpedia.net/download'],subjectKey:`flag:${flag.iso}`,iso:flag.iso,challenge:reverseChallenge,confusions:reverseOthers.map(f=>f.iso)}},
+ ] as Question[];
+}));
+
 export const reverseFlagQuestions:Question[]=flags.map(flag=>{
  const challenge=(1+hash(`reverse:${flag.iso}`)%3) as 1|2|3;
  const alternatives=flagAlternatives(flag,challenge);
@@ -51,9 +90,9 @@ export const reverseFlagQuestions:Question[]=flags.map(flag=>{
   provenance:{sources:[flag.source,'https://flagpedia.net/download'],subjectKey:`flag:${flag.iso}`,iso:flag.iso,challenge,confusions:alternatives.map(country=>country.iso)},
  };
 });
-const subjects=new Map([...flagQuestions,...reverseFlagQuestions,...territoryFlagQuestions].map(q=>[q.id,q.provenance.subjectKey!]));
+const subjects=new Map([...flagQuestions,...reverseFlagQuestions,...additionalFlagQuestions,...territoryFlagQuestions,...retiredTerritoryQuestions].map(q=>[q.id,q.provenance.subjectKey!]));
 export function questionSubject(question:Pick<Question,'id'|'category'|'options'|'correct'|'provenance'>){
- if(question.category!=='flags')return question.provenance?.subjectKey??question.id;
+ if(question.category!=='flags'&&question.category!=='territories')return question.provenance?.subjectKey??question.id;
  return question.provenance?.subjectKey??subjects.get(question.id)??`flag:${flags.find(f=>f.name===question.options[question.correct])?.iso??question.id}`;
 }
 export function seenSubject(id:string){return subjects.get(id)??expandedSubjects.get(id)??legacySubjects.get(id)??id;}
