@@ -3,10 +3,11 @@ import {africaSlots,pickBalanced,selectionPolicy,territoryWorldSlot,worldTopic} 
 import raw from '../data/questions.json';
 import {expandedQuestions,retiredQuestions} from './questionPool';
 import {territoryFlagQuestions} from './territoryFlags';
-import {flagQuestions,reverseFlagQuestions,questionSubject,seenSubject} from './flags';
+import {flagQuestions,reverseFlagQuestions,additionalFlagQuestions,questionSubject,seenSubject} from './flags';
 import {germanyQuestions,selectGermany} from './germanyPool';
 export const categories = {
- flags:{name:'Flaggen',description:'236 Flaggen von Staaten und Gebieten.',icon:'Flag'},
+ flags:{name:'Flaggen',description:'195 Staatsflaggen mit wechselnden Antwortalternativen',icon:'Flag'},
+ territories:{name:'Gebietsflaggen',description:'41 zusätzliche Flaggen – bewusst auswählen',icon:'Flag'},
  maps:{name:'Länder auf Karten',description:'Finde deinen Platz auf der Welt',icon:'Map'},
  capitals:{name:'Hauptstädte',description:'Von Berlin bis Buenos Aires',icon:'Building2'},
  silhouettes:{name:'Länder-Silhouetten',description:'Erkennst du den Umriss?',icon:'Shapes'},
@@ -17,7 +18,7 @@ export const categories = {
 } as const;
 export type Category=keyof typeof categories;
 export type Question={id:string;category:Category;difficulty:number;prompt:string;options:string[];correct:number;explanation:string;media:null|{src:string;alt:string;license:string;type:string};provenance:QuestionResolution&{subjectKey?:string;iso?:string;challenge?:number;confusions?:string[];topic?:string;population?:{[key:string]:unknown}};enabled:boolean};
-export const questions:Question[]=[...(raw as Question[]).map(q=>({...q,enabled:false})),...flagQuestions,...reverseFlagQuestions,...territoryFlagQuestions,...expandedQuestions,...retiredQuestions,...germanyQuestions];
+export const questions:Question[]=[...(raw as Question[]).map(q=>({...q,enabled:false})),...flagQuestions,...reverseFlagQuestions,...additionalFlagQuestions,...territoryFlagQuestions,...expandedQuestions,...retiredQuestions,...germanyQuestions];
 const questionById=new Map(questions.map(q=>[q.id,q]));
 export type Answer={selected:number;points:number};
 export type Round={id:string;mode:'quick'|'training';category?:Category;questions:Question[];answers:Answer[];cursor:number;status:'playing'|'completed';createdAt:string};
@@ -26,7 +27,8 @@ export type SoloState={version:1;round:Round|null;records:SoloRecord[];seen:stri
 export const emptyState=():SoloState=>({version:1,round:null,records:[],seen:[]});
 export function shuffle<T>(values:T[],random:()=>number=Math.random){const a=[...values];for(let i=a.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 export function createRound(state:SoloState,count:8|12|16|24,category?:Category,random:()=>number=Math.random):Round{
- const chosen=category?[category]:shuffle(Object.keys(categories) as Category[],random).slice(0,4);
+ // The specialist territory category is opt-in; it never appears in automatic quick quizzes.
+ const chosen=category?[category]:shuffle((Object.keys(categories) as Category[]).filter(c=>c!=='territories'),random).slice(0,4);
  const per=count/chosen.length;
  const seen=state.seen.map(seenSubject);
  const lastSeen=new Map(seen.map((subject,index)=>[subject,index]));
