@@ -3,6 +3,20 @@ import type {HexColor} from './colorScoring';
 export const editableFlagPaint = 'var(--flag-paint)';
 export type FlagPaint = {paints: string[]; defaultFill?: boolean};
 
+export function mountFlagVector(host: HTMLElement, source: string) {
+  const shadow = host.shadowRoot ?? host.attachShadow({mode: 'open'});
+  // Isolate the flag's styles and internal SVG IDs from other flag instances.
+  shadow.innerHTML = source;
+  const svg = shadow.querySelector('svg')!;
+  if (!svg.hasAttribute('viewBox')) {
+    // Keep the original SVG user coordinates before changing its CSS viewport.
+    const width = svg.width.baseVal.value;
+    const height = svg.height.baseVal.value;
+    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  }
+  Object.assign(svg.style, {display: 'block', width: '100%', height: '100%'});
+}
+
 // Restrict matching to SVG paint properties. Stroke widths, hex-looking IDs,
 // references, paths, and declarations for other colors pass through unchanged.
 const paint = 'fill|stroke|color|stop-color';

@@ -58,7 +58,12 @@ await fs.mkdir('public/media/flags',{recursive:true});
 let cursor=0;const flags=[];
 await Promise.all(Array.from({length:8},async()=>{while(cursor<codes.length){const iso=codes[cursor++],url=iso==='af'?'https://upload.wikimedia.org/wikipedia/commons/5/5c/Flag_of_the_Taliban.svg':`https://flagcdn.com/${iso}.svg`;const name=overrides[iso]??names.of(iso.toUpperCase());const id=crypto.createHash('sha256').update(`geoduel-flag-v2:${iso}`).digest('hex').slice(0,20),svg=`/media/flags/${id}.svg`;let bytes;try{bytes=await fs.readFile(`public${svg}`);}catch{const r=await fetch(url,{signal:AbortSignal.timeout(30000)});if(!r.ok)throw Error(`${iso}: ${r.status}`);bytes=Buffer.from(await r.arrayBuffer());await fs.writeFile(`public${svg}`,bytes);}
 const text=bytes.toString();if(!text.includes('<svg')||/<script|<foreignObject|<image\b|\b(?:href|src)="https?:/i.test(text))throw Error(`Unsafe SVG: ${iso}`);
-const view=text.match(/<svg[^>]*viewBox="([^"]+)"/),width=text.match(/<svg[^>]*\bwidth="([\deE.+-]+)(?:px)?"/),height=text.match(/<svg[^>]*\bheight="([\deE.+-]+)(?:px)?"/);const vb=view?.[1].split(/[ ,]+/).map(Number);const ratio=width&&height?Number(width[1])/Number(height[1]):vb?vb[2]/vb[3]:NaN;if(!(ratio>0&&ratio<4))throw Error(`Ratio ${iso}`);
+const root=text.match(/<svg\b[^>]*>/i)?.[0]??'';
+const width=root.match(/\swidth="([\deE.+-]+)(?:px)?"/)?.[1];
+const height=root.match(/\sheight="([\deE.+-]+)(?:px)?"/)?.[1];
+const vb=root.match(/\sviewBox="([^"]+)"/)?.[1].trim().split(/[ ,]+/).map(Number);
+const ratio=width&&height?Number(width)/Number(height):vb?vb[2]/vb[3]:NaN;
+if(!(ratio>0&&ratio<4))throw Error(`Ratio ${iso}`);
 flags.push({questionIds:[1,2,3].map(d=>'flag-v2-'+crypto.createHash('sha256').update(`geoduel-question:${iso}:${d}`).digest('hex').slice(0,20)),iso:iso.toUpperCase(),name,svg,aspectRatio:ratio,familiarity:known.has(iso)?1:obscure.has(iso)?3:2,groups:groups.filter(g=>g.members.includes(iso)).map(g=>g.id),similar:preferred[iso]??[],excluded:excluded.filter(pair=>pair.includes(iso)).flat().filter(x=>x!==iso),source:url,sha256:crypto.createHash('sha256').update(bytes).digest('hex'),reviewed:'2026-11-09'});
 }}));
 flags.sort((a,b)=>a.iso.localeCompare(b.iso));

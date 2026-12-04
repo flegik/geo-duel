@@ -2,7 +2,7 @@ import {ArrowLeft, Check, ChevronDown, Minus, Palette, Plus, RotateCcw, Trophy} 
 import {memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode} from 'react';
 import {getColorFlag, maxColorFlags, minColorFlags, type ColorDuelResult, type ColorFeedback,
   type ColorFlag, type ColorPuzzle, type ColorTurn} from './colorFlagGame';
-import {editableFlagPaint, replaceFlagPaint} from './colorFlagSvg';
+import {editableFlagPaint, mountFlagVector, replaceFlagPaint} from './colorFlagSvg';
 import {hexToHsv, hsvToHex, type HexColor, type HsvColor} from './colorScoring';
 import './colorFlag.css';
 
@@ -34,10 +34,7 @@ function flagSource(flag: ColorFlag) {
 const FlagVector = memo(function FlagVector({source}: {source: string}) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const host = ref.current!;
-    const shadow = host.shadowRoot ?? host.attachShadow({mode: 'open'});
-    // Keep asset styles and internal svg IDs scoped to this copy of the flag.
-    shadow.innerHTML = '<style>svg{display:block;width:100%;height:100%}</style>' + source;
+    mountFlagVector(ref.current!, source);
   }, [source]);
   return <div ref={ref} className="cf-vector"/>;
 });

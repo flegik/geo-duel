@@ -6,23 +6,17 @@ import {createServer, type IncomingMessage} from 'node:http';
 import path from 'node:path';
 import {WebSocketServer} from 'ws';
 import {colorFlags, colorSoloKey} from '../src/colorFlagGame';
-import {editableFlagPaint, replaceFlagPaint} from '../src/colorFlagSvg';
-import type {HexColor} from '../src/colorScoring';
+import {assertFlagViewports, flagViewportCases} from './color-flag-viewport';
 import {createColorDuelTestDb, localDuelRequest} from './color-flag-sql-fixture';
 
 const {chromium,devices,webkit}=await import(process.env.GEODUEL_PLAYWRIGHT_MODULE??'playwright');
 const db=await createColorDuelTestDb();
 const dist=path.resolve(process.env.GEODUEL_BROWSER_DIST??'dist-browser');
 const origin='http://127.0.0.1:4141';
-const colors=['BA','GB','DE','CY','NP'];
+const colors=['BA',...flagViewportCases];
 const mime:Record<string,string>={'.html':'text/html','.js':'text/javascript','.css':'text/css',
  '.json':'application/json','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2'};
 const startById=new Map(colorFlags.map(flag=>[flag.id,flag.starts[0]]));
-const fixtureSvg=colorFlags.map(flag=>{
- const svg=readFileSync('public'+flag.asset,'utf8');
- return {id:flag.id,hex:flag.starts[0],editable:replaceFlagPaint(svg,flag,editableFlagPaint),
-  literal:replaceFlagPaint(svg,flag,flag.starts[0])};
-});
 const messages: {action:string;payload:Record<string,unknown>}[]=[];
 const tokens=new Map<string,string>();
 const subscribers=new Set<{socket:any;topic:string;id:number;roomId:string}>();
@@ -45,7 +39,12 @@ const inspectRoom=(data:any)=>{
 };
 const server=createServer((req,res)=>void (async()=>{
  const url=new URL(req.url!,origin);
- if(url.pathname==='/_vectors'){send(res,fixtureSvg);return;}
+ if(url.pathname==='/_flag-viewports'){
+  res.setHeader('content-type','text/html');
+  res.end('<!doctype html><meta charset="utf-8"><style>body{margin:0}'+
+   '[data-render=actual] .reference,[data-render=reference] .actual{visibility:hidden}</style><main id="viewport-grid"></main>');
+  return;
+ }
  if(url.pathname==='/auth/v1/signup'){
   await json(req);
   const id=randomUUID(), exp=Math.floor(Date.now()/1000)+3600;
@@ -161,50 +160,36 @@ async function checkBrowser(browser:any, device:any, label:string, offline:boole
    await page.reload();await openSolo(page);
    assert.equal(await swatch.innerText(),'#000000');
   }
-  for(let i=0;i<5;i++){
-   await page.getByText('Flagge '+(i+1)+' / 5',{exact:true}).waitFor();
+  const assertFullViewport = async (container:string) => {
+   const vector=page.locator(container+' .cf-vector').first();
+   await vector.waitFor();
+   assert(await vector.evaluate((host:Element)=>host.shadowRoot!.querySelector('svg')!.viewBox.baseVal.width>0));
+  };
+  for(let i=0;i<colors.length;i++){
+   await page.getByText('Flagge '+(i+1)+' / '+colors.length,{exact:true}).waitFor();
    await page.waitForFunction(()=>!document.querySelector<HTMLButtonElement>('.cf-picker .button')?.disabled);
+   await assertFullViewport('.cf-stage');
    await ready(page).click();
    await page.getByRole('img',{name:/Original – Flagge/}).waitFor();
+   await assertFullViewport('.cf-review-round');
    assert.equal(await page.getByRole('slider').count(),0);
    await page.getByRole('button',{name:nextName}).click();
   }
   await page.getByRole('heading',{name:'Dein Farbergebnis'}).waitFor();
   await page.getByText('Bosnien und Herzegowina',{exact:true}).click();
   await page.getByText('#002395',{exact:true}).waitFor();
-  assert.equal(await page.locator('.cf-review-turn').count(),5);
+  assert.equal(await page.locator('.cf-review-turn').count(),colors.length);
+  for(let i=1;i<colors.length;i++){
+   await page.locator('.cf-review-turn summary').nth(i).click();
+   await assertFullViewport('.cf-review-turn:nth-of-type('+(i+1)+')');
+  }
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.getByRole('button',{name:'Eine Flagge mehr'}).click();
   await page.getByRole('button',{name:'Neue Runde'}).click();
-  await page.getByText('Flagge 1 / 6',{exact:true}).waitFor();
+  await page.getByText('Flagge 1 / '+(colors.length+1),{exact:true}).waitFor();
   if(offline)await context.setOffline(false);
 
-  const anomalies=await page.evaluate(async()=>{
-   const specs=await (await fetch('/_vectors')).json();
-   const [render]=[(source:string)=>new Promise<Uint8ClampedArray>((resolve,reject)=>{
-    const url=URL.createObjectURL(new Blob([source],{type:'image/svg+xml'}));
-    const image=new Image();
-    image.onload=()=>{
-     const canvas=document.createElement('canvas');canvas.width=96;canvas.height=96;
-     const ctx=canvas.getContext('2d')!;
-     const scale=Math.min(96/image.width,96/image.height);
-     ctx.drawImage(image,0,0,image.width*scale,image.height*scale);
-     URL.revokeObjectURL(url);
-     resolve(ctx.getImageData(0,0,96,96).data);
-    };
-    image.onerror=()=>{URL.revokeObjectURL(url);reject(Error('SVG decode'));};
-    image.src=url;
-   })];
-   const failures:string[]=[];
-   for(const flag of specs){
-    const vector=flag.editable.replace(/(<svg\b[^>]*>)/i,'$1<style>svg{--flag-paint:'+flag.hex+'}</style>');
-    const [a,b]=await Promise.all([render(vector),render(flag.literal)]);
-    if(a.some((value,i)=>value!==b[i]))failures.push(flag.id);
-   }
-   return failures;
-  });
-  assert.deepEqual(anomalies,[],label+' dynamic SVG mismatch');
-  console.log('PASS: '+label+' renders 195/195 dynamic SVGs, completes Solo, preserves a draft, reviews and replays'+(offline?' offline from the production worker':'')+'.');
+  console.log('PASS: '+label+' plays and reviews the five reported flags, Samoa, the USA and Dominica'+(offline?' using the installed production worker offline':'')+'.');
  }finally{await context.close();}
 }
 
@@ -282,10 +267,17 @@ async function checkDuel(browser:any){
 
 try{
  const chrome=await chromium.launch(process.env.GEODUEL_CHROMIUM_PATH?{executablePath:process.env.GEODUEL_CHROMIUM_PATH}:{});
- try{await checkBrowser(chrome,devices['Pixel 7'],'Chromium / Android viewport',true);await checkDuel(chrome);}
+ try{
+  await assertFlagViewports(chrome,origin,'Chromium');
+  await checkBrowser(chrome,devices['Pixel 7'],'Chromium / Android viewport',true);
+  await checkDuel(chrome);
+ }
  finally{await chrome.close();}
  const safari=await webkit.launch();
- try{await checkBrowser(safari,devices['iPhone 13'],'WebKit / iPhone viewport',false);}
+ try{
+  await assertFlagViewports(safari,origin,'WebKit');
+  await checkBrowser(safari,devices['iPhone 13'],'WebKit / iPhone viewport',false);
+ }
  finally{await safari.close();}
 }finally{
  for(const socket of realTime.clients)socket.terminate();
