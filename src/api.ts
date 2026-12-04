@@ -1,4 +1,5 @@
 import {createClient} from '@supabase/supabase-js';
+import type {ColorDuel} from './colorFlagGame';
 import type {QuestionCounts} from './duelConfiguration';
 import type {Category} from './engine';
 import type {QuestionMediaData,QuestionResolution} from './QuestionMedia';
@@ -13,10 +14,11 @@ export type DuelReviewQuestion={
  media:QuestionMediaData|null;explanation:string;provenance?:QuestionResolution|null;
  answers:DuelReviewAnswer[];
 };
-export type Room={id:string;code:string;host:string;status:'waiting'|'playing'|'completed'|'aborted';perCategory:2|3|4;selectedCategories?:Category[]|null;categories:Category[];questionCounts?:QuestionCounts|null;playedCounts?:QuestionCounts|null;configRevision?:number;revision?:number|null;total:number;cursor:number;finished:boolean;rematchId?:string;points:number;players:Player[];question?:{id:string;category:Category;difficulty:number;prompt:string;options:string[];media:null|{src:string;alt:string;license:string;type?:string}};feedback?:{selected:number;correct:number;points:number;explanation:string;provenance:QuestionResolution};result?:MatchResult};
+export type Room={id:string;code:string;host:string;status:'waiting'|'playing'|'completed'|'aborted';perCategory:2|3|4;selectedCategories?:Category[]|null;categories:Category[];questionCounts?:QuestionCounts|null;playedCounts?:QuestionCounts|null;configRevision?:number;revision?:number|null;total:number;cursor:number;finished:boolean;rematchId?:string;points:number;players:Player[];question?:{id:string;category:Category;difficulty:number;prompt:string;options:string[];media:null|{src:string;alt:string;license:string;type?:string}};feedback?:{selected:number;correct:number;points:number;explanation:string;provenance:QuestionResolution};result?:MatchResult;colorFlag?:ColorDuel};
 export type DuelStats={played:number;wins:number;losses:number;draws:number;points:number;correct:number;answers:number;history:{id:string;date:string;total:number;me:MatchResult['players'][0];opponent:MatchResult['players'][0]}[];categories:{category:Category;total:number;correct:number;points:number}[]};
 export async function rpc<T>(action:string,payload:Record<string,unknown>={}):Promise<T>{
  if(!supabase)throw Error('Der Duellserver ist noch nicht konfiguriert. Singleplayer ist verfügbar.');
+ payload={...payload,colorFlagVersion:1};
  if(action==='ready'||action==='join'||action==='create')payload={...payload,questionFormat:6};
  const {data,error}=action==='join'||action==='create'?await supabase.functions.invoke('game',{body:{action,payload}}):await supabase.rpc('geoduel',{action,payload});
  if(error)throw Error('Die Verbindung zum Spielserver ist unterbrochen. Bitte versuche es erneut.');
