@@ -1,0 +1,116 @@
+.cf-entry {
+  width: 100%;
+  margin: 0 0 18px;
+  min-height: 133px;
+  border-color: #6fe0c44d;
+  background: linear-gradient(110deg, #1d383d, #192536 80%);
+}
+.cf-entry p {font-size: .9rem}
+.cf-entry strong {color: var(--mint); font-size: 1.15rem}
+.cf-entry > span:nth-child(2) {display: grid; gap: 5px}
+.cf-setup, .cf-round, .cf-results {max-width: 760px; margin-inline: auto}
+.cf-setup .page-intro {margin-bottom: 20px}
+.cf-setup .eyebrow {font-size: .8rem; letter-spacing: .06em}
+.cf-setup .eyebrow svg {width: 20px}
+.cf-count, .cf-count > div {display: flex; align-items: center}
+.cf-count {justify-content: space-between; gap: 12px; min-height: 52px}
+.cf-count > span {color: #c3d1db; font-size: .95rem}
+.cf-count > div {gap: 8px; flex-shrink: 0}
+.cf-count output {min-width: 2ch; text-align: center; font: 800 1.3rem Manrope, sans-serif; color: var(--mint)}
+.cf-count .icon-button {width: 44px; height: 44px}
+.cf-next-setup {margin-bottom: 4px; padding-block: 8px}
+.cf-mode-pick {margin: 0 0 14px}
+.cf-mode-pick button {font-size: .9rem; justify-content: center; min-height: 44px}
+.cf-mode-pick svg {margin: auto}
+.cf-meta {margin-bottom: 12px}
+.cf-meta .icon-button {width: 44px; height: 44px}
+.cf-meta > span {display: flex; align-items: center; gap: 7px; color: var(--mint)}
+.cf-meta > strong {margin-left: auto; font-size: .85rem}
+.cf-progress {display: block; width: 100%; height: 5px; background: #2b3c4e; border: 0; border-radius: 100px; color: var(--mint)}
+.cf-progress::-webkit-progress-bar {background: #2b3c4e; border-radius: 100px}
+.cf-progress::-webkit-progress-value {background: var(--mint); border-radius: 100px}
+.cf-progress::-moz-progress-bar {background: var(--mint); border-radius: 100px}
+.cf-round h1 {margin: 17px 0; overflow-wrap: anywhere; font-size: clamp(1.45rem, 3.6vw, 2rem)}
+.cf-stage, .cf-comparison-stage {display: grid; place-items: center; background: radial-gradient(ellipse at 50% 40%, #2b4455, #182739 75%)}
+.cf-stage {
+  --cf-max-height: clamp(142px, 26vh, 220px);
+  min-height: 170px;
+  padding: 17px;
+  margin-bottom: 14px;
+  border: 1px solid #53677d5e;
+  border-radius: 16px;
+}
+.cf-flag-image {
+  display: block;
+  width: min(100%, calc(var(--cf-flag-ratio) * var(--cf-max-height)));
+  height: auto;
+  object-fit: contain;
+  box-shadow: 0 8px 20px #0003;
+}
+.cf-flag-surface, .cf-vector {height: 100%; width: 100%}
+.cf-asset-status {display: grid; place-content: center; width: 100%; height: 100%; padding: 8px; text-align: center; color: var(--muted); font-size: .85rem}
+.cf-asset-status .text-button {padding: 4px; margin: 0; color: var(--mint); min-height: 44px}
+.cf-picker {padding: 16px 21px}
+.cf-picker-heading {display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 6px}
+.cf-picker-heading h2 {font-size: 1.1rem}
+.cf-picker-heading output {display: inline-flex; gap: 8px; align-items: center; padding: 5px 8px; font-size: .9rem; font-family: monospace; background: #111d2b; border: 1px solid var(--line); border-radius: 8px}
+.cf-swatch {display: inline-block; flex: none; width: 21px; height: 21px; border: 1px solid #ffffff50; border-radius: 5px}
+.cf-controls {display: grid; gap: 2px}
+.cf-slider {display: block; min-width: 0}
+.cf-slider > span {display: flex; justify-content: space-between; gap: 10px; color: #b6c6d6; font-size: .875rem}
+.cf-slider input[type="range"] {
+  appearance: none;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.cf-slider input::-webkit-slider-runnable-track {height: 12px; border-radius: 8px; background: var(--cf-track); box-shadow: inset 0 0 0 1px #ffffff42}
+.cf-slider input::-moz-range-track {height: 12px; border-radius: 8px; background: var(--cf-track); box-shadow: inset 0 0 0 1px #ffffff42}
+.cf-slider input::-webkit-slider-thumb {appearance: none; width: 24px; height: 24px; margin-top: -6px; border-radius: 50%; border: 3px solid #f5f7fa; background: #192536; box-shadow: 0 1px 5px #000a}
+.cf-slider input::-moz-range-thumb {width: 18px; height: 18px; border-radius: 50%; border: 3px solid #f5f7fa; background: #192536; box-shadow: 0 1px 5px #000a}
+.cf-slider input:disabled {opacity: .6; cursor: default}
+.cf-status {margin-top: 8px; font-size: .85rem; text-align: center}
+.cf-lobby-mode {display: flex; align-items: center; gap: 12px}
+.cf-lobby-mode p {margin-top: 4px}
+.cf-score {display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; color: var(--mint); margin: 0 0 14px}
+.cf-score strong {font: 800 1.5rem Manrope, sans-serif}
+.cf-score span {font-size: .9rem}
+.cf-score svg {align-self: center}
+.cf-comparison {display: grid; grid-template-columns: repeat(var(--cf-compare-columns), minmax(0, 1fr)); gap: 10px; margin: 12px 0}
+.cf-comparison figure {margin: 0; min-width: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #121e2c}
+.cf-comparison-stage {--cf-max-height: 115px; min-height: 125px; padding: 9px}
+.cf-comparison figcaption {display: flex; align-items: flex-start; gap: 7px; padding: 9px; font-size: .875rem; overflow-wrap: anywhere}
+.cf-comparison figcaption code, .cf-comparison figcaption strong {display: block; margin-top: 3px}
+.cf-comparison figcaption code {color: #b6c6d6; font-size: .82rem}
+.cf-totals {display: flex; text-align: center; gap: 14px; flex-wrap: wrap}
+.cf-totals > div {flex: 1; min-width: min(180px, 100%); display: grid; gap: 6px; padding: 9px}
+.cf-totals h2 {overflow-wrap: anywhere}
+.cf-totals strong {font: 800 2rem Manrope, sans-serif; color: var(--mint)}
+.cf-totals strong small, .cf-totals span {font-size: .875rem; color: var(--muted)}
+.cf-review-turn summary {min-height: 44px; font-size: .95rem}
+.cf-review-turn summary img {width: 38px; max-height: 34px; object-fit: contain}
+.cf-review-turn summary b {margin-left: auto; color: var(--mint); white-space: nowrap; text-align: right}
+.cf-review-turn summary > span {overflow-wrap: anywhere}
+.cf-review-turn summary small {display: block; color: var(--muted); font-size: .8rem; font-weight: 400}
+.cf-review-turn summary > svg:last-child {margin-left: 0}
+.cf-review-turn[open] summary > svg:last-child {transform: rotate(180deg)}
+@media (max-width: 520px) {
+  .cf-entry {min-height: 110px}
+  .cf-picker {padding: 14px}
+  .cf-stage {min-height: 136px; padding: 12px}
+  .cf-comparison {gap: 5px}
+  .cf-comparison-stage {--cf-max-height: 70px; min-height: 80px; padding: 4px}
+  .cf-comparison figcaption {flex-direction: column; padding: 6px; font-size: .8rem}
+  .cf-comparison figcaption code {font-size: .73rem}
+  .cf-comparison .cf-swatch {height: 16px; width: 100%}
+  .cf-review-turn {padding: 10px}
+  .cf-review-turn summary img {width: 28px}
+}
