@@ -265,6 +265,7 @@ async function checkDuel(browser:any){
   assert.equal(await a.locator('.cf-totals > div').count(),2);
   assert.equal(await a.locator('.cf-review-turn').count(),5);
   await a.locator('.cf-review-turn summary').first().click();
+  await a.locator('.cf-review-turn .cf-comparison figure').last().waitFor();
   assert.equal(await a.locator('.cf-review-turn .cf-comparison figure').count(),3);
   assert(await b.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await b.getByRole('button',{name:'Revanche'}).click();
