@@ -19,7 +19,12 @@ test('All 195 original state assets have a unique, playable vector paint mapping
     assert(flag.name.length > 1 && flag.ratio > 0, flag.id);
     const original = fromDisk(flag.asset);
     assert.equal(createHash('sha256').update(original).digest('hex'), flag.sha256, flag.id);
-    assert.match(original, /<svg\b/);
+    const root = original.match(/<svg\b[^>]*>/i)?.[0];
+    assert(root, flag.id);
+    const width = root.match(/\swidth="([\d.eE+-]+)(?:px)?"/)?.[1];
+    const height = root.match(/\sheight="([\d.eE+-]+)(?:px)?"/)?.[1];
+    const box = root.match(/\sviewBox="([^"]+)"/)?.[1].trim().split(/[ ,]+/).map(Number);
+    assert.equal(flag.ratio, width && height ? Number(width) / Number(height) : box![2] / box![3], flag.id);
     const vector = replaceFlagPaint(original, flag, editableFlagPaint);
     assert(vector.includes(editableFlagPaint), flag.id);
     assert.equal(vector.replaceAll(editableFlagPaint, flag.reference), replaceFlagPaint(original, flag, flag.reference), flag.id);
