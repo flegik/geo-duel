@@ -77,12 +77,18 @@ const server=createServer((req,res)=>void (async()=>{
 })().catch(error=>{console.error(error);res.statusCode=500;send(res,{error:'Isolated test backend error'});}));
 const realTime=new WebSocketServer({server,path:'/realtime/v1/websocket'});
 let nextSubscription=0;
+let rejectedSubscriptions=0;
 realTime.on('connection',socket=>{
  socket.on('message', buffer=>{
   const message=JSON.parse(buffer.toString('utf8'));
   const {topic,event,payload,ref,join_ref}=message;
   let response={};
   if(event==='phx_join'){
+   if(!tokens.has(payload.access_token)){
+    rejectedSubscriptions++;
+    socket.send(JSON.stringify({topic,event:'phx_reply',payload:{status:'error',response:{reason:'Missing guest token'}},ref,join_ref}));
+    return;
+   }
    const changes=payload.config?.postgres_changes??[];
    response={postgres_changes:changes.map((change:any)=>{
     const id=++nextSubscription;
@@ -268,6 +274,7 @@ async function checkDuel(browser:any){
   await a.getByRole('button',{name:'Duell starten'}).click();
   await b.getByText('Flagge 1 / 5',{exact:true}).waitFor();
   assert(nextSubscription>=4,'Realtime channels were not subscribed');
+  assert.equal(rejectedSubscriptions,0,'Realtime subscribed before authenticating the guest');
   console.log('PASS: two-browser guest/code duel, Realtime subscriptions, same puzzles and start, offline/reload, hidden opponent result, review and rematch.');
  }finally{await Promise.all(contexts.map((context:any)=>context.close()));}
 }

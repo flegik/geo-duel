@@ -87,8 +87,17 @@ export default function App(){
    }
   }catch{if(alive)setNotice('Verbindung unterbrochen. Dein Duell bleibt gespeichert.');}
  };
- const channel=supabase.channel(`duel-${id}`).on('postgres_changes',{event:'UPDATE',schema:'public',table:'duel_events',filter:`room_id=eq.${id}`},()=>void refresh()).subscribe();
- const timer=setInterval(()=>void refresh(),5000);const visible=()=>void refresh();document.addEventListener('visibilitychange',visible);window.addEventListener('online',visible);return()=>{alive=false;clearInterval(timer);void supabase!.removeChannel(channel);document.removeEventListener('visibilitychange',visible);window.removeEventListener('online',visible);};
+ const client=supabase;
+ let channel:ReturnType<typeof client.channel>|undefined;
+ void (async()=>{
+  // The RLS-protected event channel needs the guest JWT in its initial join.
+  await client.realtime.setAuth();
+  if(!alive)return;
+  channel=client.channel(`duel-${id}`).on('postgres_changes',{event:'UPDATE',schema:'public',table:'duel_events',filter:`room_id=eq.${id}`},()=>void refresh()).subscribe(status=>{
+   if(status==='SUBSCRIBED')void refresh();
+  });
+ })().catch(()=>{/* Snapshot polling still works while Realtime reconnects. */});
+ const timer=setInterval(()=>void refresh(),5000);const visible=()=>void refresh();document.addEventListener('visibilitychange',visible);window.addEventListener('online',visible);return()=>{alive=false;clearInterval(timer);if(channel)void client.removeChannel(channel);document.removeEventListener('visibilitychange',visible);window.removeEventListener('online',visible);};
  },[room?.id,user?.id,updateRoom]);
  const ensureGuest=async()=>{const name=nameDraft.trim()||nickname.trim();if(name.length<2||name.length>24)throw Error('Wähle bitte einen Namen mit 2–24 Zeichen.');const identity=await connectGuest(name);setUser(identity);setNickname(name);localStorage.setItem('geoduel-nickname',name);return identity;};
  const configureDuel=(update:DuelConfigUpdate)=>{
